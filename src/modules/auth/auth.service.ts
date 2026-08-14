@@ -12,8 +12,17 @@ export class AuthService {
   ) {}
 
   async login(loginDto: LoginDto) {
-    const user = await this.prisma.user.findUnique({
-      where: { username: loginDto.username },
+    // Soportar login con email (o fallback a username si existe en tu DTO)
+    const identifier = loginDto.email || (loginDto as any).username;
+
+    if (!identifier) {
+      throw new UnauthorizedException('Debes proporcionar email o username');
+    }
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ email: identifier }, { username: identifier }],
+      },
     });
 
     if (!user) {
@@ -25,7 +34,7 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales incorrectas');
     }
 
-    const payload = { username: user.username, sub: user.id };
+    const payload = { email: user.email, sub: user.id, role: user.role };
     return {
       access_token: this.jwtService.sign(payload),
     };

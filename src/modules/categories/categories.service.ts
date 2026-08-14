@@ -1,5 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateCategoryDto } from './dto/category.dto';
@@ -10,9 +14,15 @@ export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateCategoryDto) {
+    // Validar temprano para evitar enviar undefined a Prisma findUnique
+    if (!dto || !dto.name) {
+      throw new BadRequestException('El nombre de la categoría es obligatorio');
+    }
+
     const exists = await this.prisma.category.findUnique({
       where: { name: dto.name },
     });
+
     if (exists) {
       throw new ConflictException('Ya existe una categoría con ese nombre');
     }
